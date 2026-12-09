@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NeonChat // Sala Criptografada</title>
+  <title>NeonChat // Sala 9º Ano</title>
   <style>
     :root {
       --bg-main: #070908;
@@ -150,8 +150,7 @@
       color: var(--neon);
     }
 
-    input[type="text"],
-    input[type="password"] {
+    input[type="text"] {
       width: 100%;
       padding: 11px 12px;
       background: var(--bg-input);
@@ -278,19 +277,14 @@
       </div>
     </div>
 
-    <!-- 1. TELA DE LOGIN -->
+    <!-- 1. TELA DE LOGIN SIMPLIFICADA -->
     <form id="login-screen">
       <h2>// ENTRAR NA SALA</h2>
-      <p>Informe seu apelido e a chave secreta da sala para criptografar e ler as mensagens.</p>
+      <p>Escolha seu apelido para entrar no chat criptografado.</p>
 
       <div class="field">
         <label for="nickname">APELIDO DO JOGADOR</label>
         <input type="text" id="nickname" placeholder="Ex: ShadowByte" maxlength="24" required />
-      </div>
-
-      <div class="field">
-        <label for="room-key">SENHA / CHAVE SECRETA DA SALA</label>
-        <input type="password" id="room-key" placeholder="Ex: chave-da-guilda-2026" required />
       </div>
 
       <div id="login-alert" class="alert-box alert-error"></div>
@@ -315,7 +309,11 @@
 
   <script>
     // COLE AQUI A URL DO SEU APP DA WEB DO GOOGLE APPS SCRIPT
-    const APPS_SCRIPT_URL = "";https://script.google.com/macros/s/AKfycbwU0LarHIWzTQ7fZ8BmCkmwbCI6CmfnNzac1CvJu-eUmsA6TuaD6Hf53yuFambE1A/exec
+    const APPS_SCRIPT_URL = ";https://script.google.com/macros/s/AKfycbwU0LarHIWzTQ7fZ8BmCkmwbCI6CmfnNzac1CvJu-eUmsA6TuaD6Hf53yuFambE1A/exec"
+    
+    // CHAVE SECRETA FIXA DA SALA
+    const CHAVE_SECRETA_SALA = "amaisbraba9ano";
+    
     const POLL_INTERVAL_MS = 4000;
 
     // 3. FILTRO DE PALAVRAS OFENSIVAS / XINGAMENTOS EM PORTUGUÊS
@@ -328,7 +326,7 @@
       "vagabundo", "vagabunda", "viado"
     ];
 
-    let session = { apelido: "", chave: "" };
+    let session = { apelido: "", chave: CHAVE_SECRETA_SALA };
     let pollTimer = null;
 
     const loginScreen = document.getElementById("login-screen");
@@ -379,11 +377,10 @@
         }
         return new TextDecoder().decode(decifrados);
       } catch (e) {
-        return "[Mensagem cifrada ou chave diferente]";
+        return "[Mensagem cifrada]";
       }
     }
 
-    // Filtro simples sem regex complexa
     function normalizarTexto(texto) {
       return texto
         .toLowerCase()
@@ -433,9 +430,8 @@
     loginScreen.addEventListener("submit", function (e) {
       e.preventDefault();
       const apelido = document.getElementById("nickname").value.trim();
-      const chave = document.getElementById("room-key").value;
 
-      if (!apelido || !chave) return;
+      if (!apelido) return;
 
       if (contemOfensa(apelido)) {
         showAlert(loginAlert, "Apelido bloqueado: evite palavras ofensivas ou xingamentos.", true);
@@ -448,7 +444,7 @@
       }
 
       session.apelido = apelido;
-      session.chave = chave;
+      session.chave = CHAVE_SECRETA_SALA;
 
       loginScreen.style.display = "none";
       chatScreen.style.display = "flex";
@@ -462,7 +458,7 @@
 
     logoutBtn.addEventListener("click", function () {
       clearInterval(pollTimer);
-      session = { apelido: "", chave: "" };
+      session.apelido = "";
       chatScreen.style.display = "none";
       roomStatus.style.display = "none";
       loginScreen.style.display = "flex";
