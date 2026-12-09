@@ -120,7 +120,6 @@
       box-shadow: 0 0 10px rgba(255, 59, 92, 0.4);
     }
 
-    /* Tela de Login */
     #login-screen {
       padding: 28px 22px;
       display: flex;
@@ -150,7 +149,8 @@
       color: var(--neon);
     }
 
-    input[type="text"] {
+    input[type="text"],
+    input[type="password"] {
       width: 100%;
       padding: 11px 12px;
       background: var(--bg-input);
@@ -166,7 +166,6 @@
       box-shadow: 0 0 0 2px var(--neon-dim);
     }
 
-    /* Tela de Chat */
     #chat-screen {
       display: none;
       flex-direction: column;
@@ -277,22 +276,25 @@
       </div>
     </div>
 
-    <!-- 1. TELA DE LOGIN SIMPLIFICADA -->
-    <form id="login-screen">
+    <form id="login-screen" novalidate>
       <h2>// ENTRAR NA SALA</h2>
-      <p>Escolha seu apelido para entrar no chat criptografado.</p>
+      <p>Informe seu apelido e a senha da sala para entrar no chat criptografado.</p>
 
       <div class="field">
         <label for="nickname">APELIDO DO JOGADOR</label>
-        <input type="text" id="nickname" placeholder="Ex: ShadowByte" maxlength="24" required />
+        <input type="text" id="nickname" placeholder="Ex: ShadowByte" maxlength="24" />
+      </div>
+
+      <div class="field">
+        <label for="room-key">SENHA DA SALA</label>
+        <input type="password" id="room-key" value="amaisbraba9ano" />
       </div>
 
       <div id="login-alert" class="alert-box alert-error"></div>
 
-      <button class="btn" type="submit">CONECTAR AO CHAT</button>
+      <button class="btn" id="enter-btn" type="submit">CONECTAR AO CHAT</button>
     </form>
 
-    <!-- 2. TELA DE CHAT -->
     <section id="chat-screen">
       <div id="messages-box">
         <div class="empty-state">Carregando mensagens da sala...</div>
@@ -301,22 +303,18 @@
       <div id="chat-alert" class="alert-box"></div>
 
       <form class="composer" id="send-form">
-        <input type="text" id="message-input" placeholder="Digite sua mensagem..." autocomplete="off" required />
+        <input type="text" id="message-input" placeholder="Digite sua mensagem..." autocomplete="off" />
         <button class="btn" type="submit">ENVIAR</button>
       </form>
     </section>
   </div>
 
   <script>
-    // COLE AQUI A URL DO SEU APP DA WEB DO GOOGLE APPS SCRIPT
+    // COLE AQUI A URL DO SEU APP DA WEB DO GOOGLE APPS SCRIPT (terminando em /exec)
     const APPS_SCRIPT_URL = ";https://script.google.com/macros/s/AKfycbwU0LarHIWzTQ7fZ8BmCkmwbCI6CmfnNzac1CvJu-eUmsA6TuaD6Hf53yuFambE1A/exec"
-    
-    // CHAVE SECRETA FIXA DA SALA
-    const CHAVE_SECRETA_SALA = "amaisbraba9ano";
-    
+    const SENHA_ESPERADA = "amaisbraba9ano";
     const POLL_INTERVAL_MS = 4000;
 
-    // 3. FILTRO DE PALAVRAS OFENSIVAS / XINGAMENTOS EM PORTUGUÊS
     const PALAVRAS_BLOQUEADAS = [
       "arrombado", "arrombada", "babaca", "bosta", "buceta", "burro",
       "caralho", "corno", "cu", "cuzao", "desgracado", "desgracada",
@@ -326,7 +324,7 @@
       "vagabundo", "vagabunda", "viado"
     ];
 
-    let session = { apelido: "", chave: CHAVE_SECRETA_SALA };
+    let session = { apelido: "", chave: "" };
     let pollTimer = null;
 
     const loginScreen = document.getElementById("login-screen");
@@ -346,10 +344,9 @@
       clearTimeout(el._timeout);
       el._timeout = setTimeout(function () {
         el.style.display = "none";
-      }, 4000);
+      }, 4500);
     }
 
-    // 5. CRIPTOGRAFIA XOR + BASE64
     function criptografar(texto, chave) {
       if (!chave) return texto;
       const encoder = new TextEncoder();
@@ -377,7 +374,7 @@
         }
         return new TextDecoder().decode(decifrados);
       } catch (e) {
-        return "[Mensagem cifrada]";
+        return "[Mensagem cifrada ou chave diferente]";
       }
     }
 
@@ -427,24 +424,39 @@
         .replace(/"/g, "&quot;");
     }
 
-    loginScreen.addEventListener("submit", function (e) {
-      e.preventDefault();
-      const apelido = document.getElementById("nickname").value.trim();
+    function entrarNaSala(e) {
+      if (e && e.preventDefault) e.preventDefault();
 
-      if (!apelido) return;
+      const apelido = document.getElementById("nickname").value.trim();
+      const senhaDigitada = document.getElementById("room-key").value;
+
+      if (!apelido) {
+        showAlert(loginAlert, "Digite um apelido antes de conectar.", true);
+        return;
+      }
+
+      if (!senhaDigitada) {
+        showAlert(loginAlert, "Digite a senha da sala.", true);
+        return;
+      }
+
+      if (senhaDigitada !== SENHA_ESPERADA) {
+        showAlert(loginAlert, "Senha incorreta para esta sala.", true);
+        return;
+      }
 
       if (contemOfensa(apelido)) {
         showAlert(loginAlert, "Apelido bloqueado: evite palavras ofensivas ou xingamentos.", true);
         return;
       }
 
-      if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.indexOf("[COLE AQUI") !== -1) {
-        showAlert(loginAlert, "Configure primeiro a URL do Google Apps Script dentro do arquivo HTML.", true);
+      if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.indexOf("[COLE AQUI") !== -1 || APPS_SCRIPT_URL.indexOf("http") !== 0) {
+        showAlert(loginAlert, "URL do Google Apps Script não configurada corretamente na linha de APPS_SCRIPT_URL.", true);
         return;
       }
 
       session.apelido = apelido;
-      session.chave = CHAVE_SECRETA_SALA;
+      session.chave = senhaDigitada;
 
       loginScreen.style.display = "none";
       chatScreen.style.display = "flex";
@@ -454,11 +466,13 @@
       carregarMensagens();
       clearInterval(pollTimer);
       pollTimer = setInterval(carregarMensagens, POLL_INTERVAL_MS);
-    });
+    }
+
+    loginScreen.addEventListener("submit", entrarNaSala);
 
     logoutBtn.addEventListener("click", function () {
       clearInterval(pollTimer);
-      session.apelido = "";
+      session = { apelido: "", chave: "" };
       chatScreen.style.display = "none";
       roomStatus.style.display = "none";
       loginScreen.style.display = "flex";
@@ -472,7 +486,8 @@
         const lista = await res.json();
         renderizarMensagens(Array.isArray(lista) ? lista : []);
       } catch (err) {
-        console.error(err);
+        messagesBox.innerHTML =
+          '<div class="empty-state">Não foi possível carregar as mensagens. Confira se o App da Web do Apps Script está implantado para "Qualquer pessoa".</div>';
       }
     }
 
